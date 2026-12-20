@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>composer-pet render test</title>
+<style>
+  html,body{margin:0;height:100%;background:#1b1d21;font:13px/1.5 system-ui,sans-serif;color:#c9ccd1}
+  #wrap{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding:24px}
+  .msgs{flex:1;padding:16px;color:#7b8087}
+  [data-composer-seat]{position:relative;width:100%;max-width:820px;margin:0 auto}
+  [data-composer-card]{
+    position:relative;border-radius:18px;border:1px solid #33373d;background:#22252a;
+    padding:16px 18px;min-height:96px;box-shadow:0 6px 22px rgba(0,0,0,.35)}
+  .ph{color:#5d6268}
+  #diag{position:fixed;left:10px;top:10px;right:10px;max-height:44%;overflow:auto;
+    background:#000c;border:1px solid #444;border-radius:8px;padding:10px;font:12px/1.5 ui-monospace,monospace;
+    color:#9fe8a0;white-space:pre-wrap;z-index:99}
+  #diag .bad{color:#ff8b8b}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div class="msgs">（模拟宿主：一张输入卡片，宠物应当站在它的上沿）</div>
+  <div data-composer-seat>
+    <div data-composer-card><span class="ph">给 DeepSeek Harness 发消息…</span></div>
+  </div>
+</div>
+
+<script>
+  window.__errors = [];
+  window.addEventListener('error', function (e) { window.__errors.push(String(e.message)); });
+  // ?pet=crab|deepy|whalegirl —— 必须在 client.js 之前写进 localStorage
+  (function () {
+    var pet = new URLSearchParams(location.search).get('pet');
+    if (pet) { try { localStorage.setItem('dsh-composer-pet', pet); } catch (e) {} }
+  })();
+  window.__ModuleLoader__ = {
+    load: function (o) {
+      try {
+        window.__plugin = o.factory(function () { throw new Error('no host module'); });
+        window.__loaded = true;
+        window.__plugin.apply({});
+        window.__applied = true;
+      } catch (err) {
+        window.__errors.push('apply: ' + err.message + '\n' + (err.stack || ''));
+      }
+    }
+  };
+</script>
+<script src="../lib/client.js"></script>
+<script>
+  var q = new URLSearchParams(location.search);
+  var st = q.get('state');
+  if (st === 'running' || st === 'streaming') {
+    document.body.setAttribute('data-chat-running', '');
+    if (st === 'streaming') document.body.setAttribute('data-streaming', '');
+  }
+  setTimeout(function () {
+    var root = document.querySelector('.dsh-cp-root');
+    var card = document.querySelector('[data-composer-card]');
+    var lines = [];
+    lines.push('errors      : ' + (window.__errors.length ? window.__errors.join(' | ') : '(none)'));
+    lines.push('loaded      : ' + !!window.__loaded + '   applied: ' + !!window.__applied);
+    lines.push('plugin name : ' + (window.__plugin && window.__plugin.name));
+    lines.push('.dsh-cp-root: ' + (root ? 'EXISTS' : 'MISSING'));
+    if (card) {
+      var cr = card.getBoundingClientRect();
+      lines.push('card rect   : x=' + Math.round(cr.x) + ' y=' + Math.round(cr.y) + ' w=' + Math.round(cr.width) + ' h=' + Math.round(cr.height));
+    }
+    if (root) {
+      var r = root.getBoundingClientRect();
+      lines.push('root style  : ' + root.getAttribute('style'));
+      lines.push('root rect   : x=' + Math.round(r.x) + ' y=' + Math.round(r.y) + ' w=' + Math.round(r.width) + ' h=' + Math.round(r.height));
+      lines.push('data-ready  : ' + root.hasAttribute('data-ready') + '   children: ' + root.children.length);
+      var b = root.querySelector('.dsh-cp-body');
+      lines.push('body style  : ' + (b ? b.getAttribute('style') : 'n/a'));
+    }
+    var pre = document.createElement('pre');
+    pre.id = 'diag';
+    pre.textContent = lines.join('\n');
+    if (q.get('diag') !== '0') document.body.appendChild(pre);
+  }, 1400);
+</script>
+</body>
+</html>

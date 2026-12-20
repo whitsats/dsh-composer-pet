@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>flicker regression</title>
+<style>
+  html,body{margin:0;height:100%;background:#1b1d21;color:#c9ccd1;font:12px/1.6 ui-monospace,monospace}
+  #wrap{height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding:20px}
+  #scroll{flex:1;overflow:auto}
+  #scroll div{height:40px}
+  [data-composer-card]{border-radius:16px;border:1px solid #33373d;background:#22252a;padding:14px 16px;min-height:70px}
+  #out{position:fixed;left:10px;top:10px;white-space:pre-wrap;background:#000a;padding:10px;border-radius:8px}
+</style></head>
+<body>
+<div id="wrap">
+  <div id="scroll"><div>填充</div><div>内容</div><div>用于滚动</div></div>
+  <div data-composer-seat><div data-composer-card>输入框</div></div>
+</div>
+<div id="out"></div>
+
+<script>
+  window.__DSH_COMPOSER_PET_DEBUG = true;
+  window.__ModuleLoader__ = { load: function (o) { window.__plugin = o.factory(function (n) { throw new Error('no ' + n); }); } };
+</script>
+<script src="../lib/client.js"></script>
+<script>
+(function () {
+  var log = [];
+  window.__plugin.apply({ slots: { inject: function () {}, register: function () { return function () {}; } } });
+
+  setTimeout(function () {
+    var root = document.querySelector('.dsh-cp-root');
+    if (!root) { document.getElementById('out').textContent = '宠物没挂上'; return; }
+
+    // 数 data-ready 被开关的次数
+    var toggles = 0, hidden = 0, shown = 0;
+    var had = root.hasAttribute('data-ready');
+    var mo = new MutationObserver(function (muts) {
+      muts.forEach(function (m) {
+        if (m.attributeName !== 'data-ready') return;
+        toggles++;
+        if (root.hasAttribute('data-ready')) shown++; else hidden++;
+      });
+    });
+    mo.observe(root, { attributes: true, attributeFilter: ['data-ready'] });
+
+    var card = document.querySelector('[data-composer-card]');
+    var scroller = document.getElementById('scroll');
+    var scrolls = 0;
+
+    // 洪水：连续派发滚动事件（模拟流式输出时对话区每帧都在滚）
+    var flood = setInterval(function () {
+      scroller.dispatchEvent(new Event('scroll', { bubbles: false }));
+      scrolls++;
+      if (scrolls % 12 === 0) {
+        // 每 12 次让卡片"消失"一小会儿 —— 模拟宿主重渲染
+        card.style.display = 'none';
+        setTimeout(function () { card.style.display = ''; }, 16);
+      }
+      if (scrolls >= 240) {
+        clearInterval(flood);
+        setTimeout(report, 1600);
+      }
+    }, 4);
+
+    function report() {
+      var lines = [
+        '滚动事件数     : ' + scrolls,
+        '卡片瞬时消失   : ' + Math.floor(scrolls / 12) + ' 次（每次 16ms）',
+        '',
+        'data-ready 开关: ' + toggles + ' 次',
+        '  隐藏 ' + hidden + ' 次 / 显示 ' + shown + ' 次',
+        '',
+        toggles === 0
+          ? '判定: ✅ 全程没有隐藏过 —— 瞬时消失不再触发闪烁'
+          : '判定: ⚠ 仍有 ' + toggles + ' 次开关'
+      ];
+      document.getElementById('out').textContent = lines.join('\n');
+    }
+  }, 700);
+})();
+</script>
+</body></html>

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>anchor layout check</title>
+<style>
+  html,body{margin:0;height:100%;background:#1b1d21;color:#c9ccd1;font:13px/1.5 system-ui,sans-serif}
+  #wrap{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding:20px}
+
+  /* 首页布局：seat 是个包住整个 hero 的大容器，卡片在它中间偏下 */
+  #home{padding:20px 0}
+  #home [data-composer-seat]{border:1px dashed #4a5058;border-radius:10px;padding:60px 20px 20px;
+    display:flex;flex-direction:column;justify-content:flex-end;min-height:420px}
+  #home .hero{flex:1;display:flex;align-items:center;justify-content:center;font-size:22px;opacity:.5}
+
+  /* 对话布局：卡片上方紧贴着一条任务面板（放在 dock 里） */
+  #conv{max-width:820px;margin:0 auto;width:100%}
+  [data-composer-dock]{margin-bottom:8px}
+  .strip{border:1px solid #33373d;background:#22252a;border-radius:14px;padding:14px 18px;color:#8a9099}
+
+  [data-composer-card]{position:relative;border-radius:18px;border:1px solid #33373d;background:#22252a;
+    padding:16px 18px;min-height:84px;display:flex;align-items:center}
+  .ph{color:#5d6268}
+
+  /* 标尺：卡片上沿 / 面板上沿 各画一条线 */
+  .ruler{position:fixed;left:0;right:0;height:0;border-top:1px dashed #ff9f43;z-index:300;pointer-events:none}
+  .ruler span{position:absolute;left:8px;top:-18px;font:11px ui-monospace,monospace;color:#ff9f43}
+  .ruler.hidden{display:none}
+  #diag{position:fixed;left:10px;bottom:8px;font:11px/1.5 ui-monospace,monospace;color:#9fe8a0;white-space:pre}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="home" style="display:none">
+    <div class="hero">（首页 hero：标题 + 工作区选择都在这里）</div>
+    <div data-composer-seat>
+      <div data-composer-card><span class="ph">描述你想要构建的内容</span></div>
+    </div>
+  </div>
+
+  <div id="conv" style="display:none">
+    <div data-composer-seat>
+      <div data-composer-dock>
+        <div class="strip" id="strip">任务　4 已完成 · 1 进行中 · 1 待处理</div>
+      </div>
+      <div data-composer-card><span class="ph">给 DeepSeek Harness 发消息…</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  var q = new URLSearchParams(location.search);
+  var layout = q.get('layout') === 'conv' ? 'conv' : 'home';
+  document.getElementById(layout).style.display = '';
+</script>
+<script>
+  window.__DSH_COMPOSER_PET_DEBUG = true;
+  window.__ModuleLoader__ = { load: function (o) { window.__plugin = o.factory(function (n) { throw new Error('no ' + n); }); } };
+</script>
+<script src="../lib/client.js"></script>
+<script>
+  window.__plugin.apply({
+    slots: { inject: function () {}, register: function () { return function () {}; } }
+  });
+  setTimeout(function () {
+    var card = document.querySelector('[data-composer-card]');
+    var root = document.querySelector('.dsh-cp-root');
+    var cr = card.getBoundingClientRect();
+    var rr = root ? root.getBoundingClientRect() : null;
+
+    function ruler(y, text) {
+      var d = document.createElement('div');
+      d.className = 'ruler';
+      d.style.top = Math.round(y) + 'px';
+      d.innerHTML = '<span></span>';
+      d.firstChild.textContent = text + ' y=' + Math.round(y);
+      document.body.appendChild(d);
+    }
+    if (q.get('diag') !== '0') {
+      ruler(cr.top, layout === 'home' ? '卡片上沿(期望脚在此)' : '卡片上沿');
+      var strip = document.getElementById('strip');
+      if (strip && layout === 'conv') ruler(strip.getBoundingClientRect().top, '面板上沿(期望脚在此)');
+    }
+    var pre = document.createElement('div');
+    pre.id = 'diag';
+    pre.textContent = [
+      'layout       : ' + layout,
+      'card.top     : ' + Math.round(cr.top),
+      'pet root rect: ' + (rr ? ('y=' + Math.round(rr.y) + ' h=' + Math.round(rr.height) + ' bottom=' + Math.round(rr.bottom)) : 'MISSING'),
+      '判定         : ' + (rr ? (Math.abs(rr.bottom - cr.top) <= 2 ? '站在卡片上沿 ✅'
+                                 : '脚在 y=' + Math.round(rr.bottom) + '（不是卡片上沿）') : '-')
+    ].join('\n');
+    if (q.get('diag') !== '0') document.body.appendChild(pre);
+  }, 900);
+</script>
+</body></html>

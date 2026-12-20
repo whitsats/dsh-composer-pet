@@ -1,0 +1,6 @@
+# dsh-composer-pet 的组合包层：把宠物挂进 DSH 的配置树。
+#
+# 一行 insert 就是全部。id 必须与包名一致：DSH STORE 的上架契约按它比对 entry ID。
+- insert:
+    - id: composer-pet
+      name: 'dsh-composer-pet'

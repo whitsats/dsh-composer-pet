@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>pointer pass-through</title>
+<style>
+  html,body{margin:0;height:100%;background:#1b1d21;color:#c9ccd1;font:12px/1.6 ui-monospace,monospace}
+  #wrap{height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding:20px}
+  [data-composer-card]{border-radius:16px;border:1px solid #33373d;background:#22252a;padding:14px 16px;min-height:70px}
+  #under{position:fixed;z-index:1;border-radius:8px;border:1px solid #4a5058;background:#2b3a4a;
+         color:#cfe3ff;display:flex;align-items:center;justify-content:center;font-size:11px}
+  #out{position:fixed;left:10px;top:10px;white-space:pre-wrap;background:#000c;padding:10px;border-radius:8px}
+  .ok{color:#9fe8a0}.bad{color:#ff8b8b}
+</style></head>
+<body>
+<div id="wrap">
+  <div data-composer-seat><div data-composer-card>输入框</div></div>
+</div>
+<div id="out">…</div>
+
+<script>
+  window.__DSH_COMPOSER_PET_DEBUG = true;
+  window.__ModuleLoader__ = { load: function (o) { window.__plugin = o.factory(function (n) { throw new Error('no ' + n); }); } };
+</script>
+<script src="../lib/client.js"></script>
+<script>
+(function () {
+  window.__plugin.apply({ slots: { inject: function () {}, register: function () { return function () {}; } } });
+
+  setTimeout(function () {
+    var root = document.querySelector('.dsh-cp-root');
+    if (!root) { document.getElementById('out').textContent = '宠物没挂上'; return; }
+    var r = root.getBoundingClientRect();
+
+    // 在宠物正下方放一个按钮（z-index 更低 = 在它下面）
+    var btn = document.createElement('button');
+    btn.id = 'under';
+    btn.textContent = '提交';
+    btn.style.left = Math.round(r.left) + 'px';
+    btn.style.top = Math.round(r.top) + 'px';
+    btn.style.width = Math.round(r.width) + 'px';
+    btn.style.height = Math.round(r.height) + 'px';
+    var clicks = 0;
+    btn.addEventListener('click', function () { clicks++; });
+    document.body.appendChild(btn);
+
+    // 测宠物身体中心那个点，鼠标实际会落到谁身上
+    var cx = Math.round(r.left + r.width / 2);
+    var cy = Math.round(r.top + r.height * 0.6);
+    var el = document.elementFromPoint(cx, cy);
+    var landed = el ? (el.id || el.className || el.tagName) : '(null)';
+    var blocked = !!(el && (el.classList.contains('dsh-cp-hit') || el.classList.contains('dsh-cp-root')
+                            || el.classList.contains('dsh-cp-layer')));
+
+    // 再真的点一下
+    btn.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: cx, clientY: cy }));
+    if (el && el !== btn && typeof el.click === 'function') { /* 不额外触发 */ }
+
+    var lines = [
+      '宠物 rect      : ' + Math.round(r.left) + ',' + Math.round(r.top) + ' ' + Math.round(r.width) + '×' + Math.round(r.height),
+      '测试点         : ' + cx + ',' + cy,
+      'elementFromPoint: ' + landed,
+      '点击是否被宠物吞: ' + (blocked ? '是 ✗' : '否 ✓'),
+      '按钮收到点击    : ' + clicks + ' 次',
+      '',
+      (!blocked ? '判定: ✅ 鼠标穿透到下面的控件' : '判定: ⚠ 宠物仍在吃指针')
+    ];
+    var pre = document.getElementById('out');
+    pre.innerHTML = '';
+    lines.forEach(function (t) {
+      var d = document.createElement('div');
+      d.textContent = t;
+      if (t.indexOf('✅') >= 0) d.className = 'ok';
+      if (t.indexOf('✗') >= 0 || t.indexOf('⚠') >= 0) d.className = 'bad';
+      pre.appendChild(d);
+    });
+  }, 800);
+})();
+</script>
+</body></html>

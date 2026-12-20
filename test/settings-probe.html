@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>settings registration probe</title>
+<style>
+  html,body{margin:0;background:#16181c;color:#c9ccd1;font:12px/1.5 ui-monospace,monospace}
+  #out{white-space:pre-wrap;padding:12px}
+  [data-composer-card]{display:none}
+</style></head>
+<body>
+<div data-composer-seat><div data-composer-card></div></div>
+<script>
+  window.__calls = [];
+  window.__errors = [];
+  window.addEventListener('error', function (e) { window.__errors.push(e.message); });
+
+  // 假 React：注册阶段不会渲染组件，所以只要够「取到」即可
+  var ReactStub = {
+    createElement: function () { return { type: 'stub' }; },
+    useState: function (v) { return [v, function () {}]; },
+    useRef: function () { return { current: null }; }
+  };
+
+  var reactCalls = [];
+  function fakeRequire(name) {
+    reactCalls.push(name);
+    if (name === 'react') return ReactStub;
+    throw new Error('unexpected require: ' + name);
+  }
+
+  window.__ModuleLoader__ = {
+    load: function (o) {
+      try {
+        window.__plugin = o.factory(fakeRequire);
+        window.__loaded = true;
+      } catch (err) {
+        window.__errors.push('factory: ' + err.message);
+      }
+    }
+  };
+
+  // 假 ctx：只实现文档里写的那两个 API
+  window.__fakeScope = {
+    slots: {
+      inject: function (name, cb) {
+        window.__calls.push(['slots.inject', name]);
+        try { cb(); } catch (e) { window.__errors.push('slots.inject cb: ' + e.message); }
+      },
+      register: function (opts, component) {
+        window.__calls.push(['slots.register', opts.name, opts.id, typeof opts.label, typeof opts.inject, typeof component]);
+        window.__registered = opts;
+        window.__component = component;
+        return function () {};
+      }
+    }
+  };
+  window.__fakeCtx = {
+    // 范例形状：模块级 inject 声明的服务直接挂在 ctx 上，不再走 ctx.inject
+    slots: window.__fakeScope.slots,
+    inject: function (deps, cb) {
+      window.__calls.push(['ctx.inject(不应被调用)', JSON.stringify(deps)]);
+      try { cb(window.__fakeScope); } catch (e) { window.__errors.push('ctx.inject cb: ' + e.message); }
+    }
+  };
+</script>
+<script src="../lib/client.js"></script>
+<script>
+  try {
+    window.__plugin.apply(window.__fakeCtx);
+    window.__applied = true;
+  } catch (e) {
+    window.__errors.push('apply: ' + e.message);
+  }
+  setTimeout(function () {
+    var out = [];
+    out.push('loaded      : ' + !!window.__loaded);
+    out.push('applied     : ' + !!window.__applied);
+    out.push('plugin name : ' + (window.__plugin && window.__plugin.name));
+    out.push('errors      : ' + (window.__errors.length ? window.__errors.join(' | ') : '(none)'));
+    out.push('react require: ' + (reactCalls.length ? reactCalls.join(', ') : '(未调用)'));
+    out.push('');
+    out.push('调用序列:');
+    window.__calls.forEach(function (c) { out.push('   ' + JSON.stringify(c)); });
+    out.push('');
+    out.push('注册到的槽位: ' + (window.__registered ? window.__registered.name : '(没有注册)'));
+    out.push('注册 id/label: ' + (window.__registered ? window.__registered.id + ' / ' + (typeof window.__registered.label === 'function' ? window.__registered.label() : window.__registered.label) : '-'));
+    out.push('组件类型    : ' + typeof window.__component);
+    out.push('宠物元素挂上: ' + !!document.querySelector('.dsh-cp-root'));
+    var pre = document.createElement('pre');
+    pre.id = 'out';
+    pre.textContent = out.join('\n');
+    document.body.appendChild(pre);
+  }, 800);
+</script>
+</body>
+</html>

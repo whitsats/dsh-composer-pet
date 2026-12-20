@@ -1,0 +1,22 @@
+# Notice · 第三方声明
+
+## 螃蟹美术（本项目复用）
+
+`lib/client.js` 内嵌的像素螃蟹雪碧图（`body` 甲壳层与 `ink` 道具遮罩层，
+共 19 个状态、每个状态 8 列 × N 行）**取自 `dsh-claude-style`**：
+
+- 项目：dsh-claude-style
+- 作者：Nwflower
+- 仓库：https://github.com/Nwflower/dsh-claude-style
+- 许可：**MIT** — Copyright (c) 2026 Nwflower
+
+该项目的钠（Sodium）渲染引擎以 PolyForm Shield 1.0.0 授权，**本项目未包含、
+未编译、未引用其任何代码**，只复用了 MIT 覆盖的美术资源。原始 MIT 条款全文见
+`LICENSE`（本项目的 LICENSE 与之一致）。
+
+美术本身是对 Claude Code 那只像素螃蟹的致敬性二创，与 Anthropic 无隶属关系。
+
+## 本项目
+
+除上述美术外的全部代码（`index.js`、`lib/client.js` 中的逻辑部分、
+`cordis.patch.yml`、文档）为本项目原创，同样以 MIT 发布。

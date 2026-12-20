@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>thumbnail check</title>
+<style>
+  body{margin:0;background:#1b1d21;color:#c9ccd1;font:13px/1.6 system-ui,sans-serif;padding:16px}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .card{display:flex;align-items:center;gap:12px;padding:10px 20px 10px 12px;border-radius:12px;
+        border:1px solid #3a3f46}
+  .thumb{overflow:hidden;display:flex;align-items:flex-end;justify-content:center;
+         outline:1px dashed #4a5058;border-radius:6px}
+  .thumb>i{display:block;background-repeat:no-repeat}
+  h3{margin:18px 0 8px;font-size:13px;opacity:.7}
+  #err{color:#ff8b8b;white-space:pre-wrap}
+</style></head>
+<body>
+<h3>52px 缩略图（设置页卡片里用的尺寸）</h3>
+<div class="row" id="small"></div>
+<h3>104px（放大看裁切对不对）</h3>
+<div class="row" id="big"></div>
+<div id="err"></div>
+
+<script>
+  window.__DSH_COMPOSER_PET_DEBUG = true;
+  window.__ModuleLoader__ = { load: function (o) { window.__plugin = o.factory(function (n) { throw new Error('no ' + n); }); } };
+</script>
+<script src="../lib/client.js"></script>
+<script>
+  (function () {
+    var dbg = window.__dshComposerPet;
+    if (!dbg) { document.getElementById('err').textContent = '调试钩子没挂上 —— 检查 __DSH_COMPOSER_PET_DEBUG'; return; }
+    function card(name, cls) {
+      var p = dbg.pets[name];
+      var T = cls === 'big' ? 104 : 52;
+      var parts = dbg.thumbParts(name);
+      var inner = parts.inner;
+      // 放大版：同样的算法换个目标尺寸重算
+      var s = p.states.idle || p.states[Object.keys(p.states)[0]];
+      if (cls === 'big') {
+        var sc = Math.min(T / s.cw, T / s.ch);
+        inner = {
+          width: (s.cw * sc) + 'px', height: (s.ch * sc) + 'px',
+          backgroundImage: 'url("' + s.body + '")',
+          backgroundSize: (s.w * sc) + 'px ' + (s.h * sc) + 'px',
+          backgroundPosition: '0 0',
+          imageRendering: p.smooth ? 'auto' : 'pixelated'
+        };
+      }
+      var box = document.createElement('span');
+      box.className = 'thumb';
+      box.style.width = T + 'px';
+      box.style.height = T + 'px';
+      box.style.flex = '0 0 ' + T + 'px';
+      var i = document.createElement('i');
+      Object.keys(inner).forEach(function (k) { i.style[k] = inner[k]; });
+      box.appendChild(i);
+      var label = document.createElement('span');
+      label.textContent = p.label || name;
+      var d = document.createElement('div');
+      d.className = 'card';
+      d.appendChild(box);
+      d.appendChild(label);
+      return d;
+    }
+    dbg.order.forEach(function (n) {
+      document.getElementById('small').appendChild(card(n, 'small'));
+      document.getElementById('big').appendChild(card(n, 'big'));
+    });
+  })();
+</script>
+</body></html>

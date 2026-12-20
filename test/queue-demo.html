@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>队列条 · 宠物位置验证</title>
+<style>
+  :root{--bg:#fff;--fg:#1b1d21;--dim:#6b7280;--line:#e3e6ea;--card:#fff;--panel:#f7f8fa;
+        --chip:#eef1f5;--accent:#4c6ef5}
+  html[data-dark]{--bg:#1b1d21;--fg:#c9ccd1;--dim:#8a9099;--line:#33373d;--card:#22252a;
+        --panel:#24272c;--chip:#2b2f35;--accent:#6b8afd}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
+    font:14px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+  #stage{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;
+    padding:24px 24px 28px}
+  #spacer{flex:1;display:flex;align-items:flex-start;justify-content:center;
+    color:var(--dim);font-size:13px;padding-top:8px}
+
+  /* 首页阶段：卡片上方是一整片 hero（标题 + 工作区行）—— 复刻真界面 */
+  #hero{max-width:760px;width:100%;margin:0 auto 8px;text-align:center}
+  #hero h1{font-size:30px;margin:0 0 18px;font-weight:600}
+  #hero .wsrow{display:flex;gap:18px;justify-content:flex-start;font-size:14px;color:var(--dim);
+    padding:0 4px 4px}
+  html[data-phase="hero"] #hero{display:block}
+  #hero{display:none}
+
+  /* 真实的输入区结构：composerStack 包住 dock 与卡片 */
+  .an3WzG_composerStack{max-width:760px;width:100%;margin:0 auto;display:flex;flex-direction:column}
+  /* 宿主的 slot 容器是 display:contents —— rect 全 0，所以"找兄弟"永远找不到它 */
+  [data-slot]{display:contents}
+
+  [data-queue-dock]{margin-bottom:0}
+  .qpanel{border:1px solid var(--line);background:var(--panel);border-radius:14px;overflow:hidden}
+  .qhead{display:none;align-items:center;gap:8px;width:100%;padding:10px 14px;background:none;
+    border:0;color:var(--fg);font:inherit;font-size:13px;cursor:pointer;text-align:left}
+  .qitem{display:flex;align-items:center;gap:10px;padding:10px 14px}
+  .qitem+.qitem{border-top:1px solid var(--line)}
+  .qitem .txt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .qitem .ico{border:0;background:none;color:var(--dim);cursor:pointer;font-size:15px;
+    padding:4px 6px;border-radius:6px;line-height:1}
+  .qitem .ico:hover{background:var(--chip);color:var(--fg)}
+  .qfoot{padding:6px 14px 10px;color:var(--dim);font-size:12px;border-top:1px solid var(--line)}
+
+  [data-composer-card]{border:1px solid var(--line);background:var(--card);border-radius:18px;
+    padding:14px 16px 12px;display:flex;flex-direction:column;gap:10px}
+  .ph{color:var(--dim);font-size:14px}
+  .row{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--dim)}
+  .send{width:34px;height:34px;border-radius:50%;border:0;background:var(--accent);color:#fff;
+    font-size:16px;cursor:pointer}
+
+  #bar{position:fixed;left:0;right:0;top:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+    padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);z-index:9999}
+  #bar b{font-weight:600;font-size:13px}
+  #bar button{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;
+    padding:5px 11px;font:inherit;font-size:12px;cursor:pointer}
+  #bar button[data-on]{background:var(--accent);border-color:var(--accent);color:#fff}
+  #out{position:fixed;right:16px;bottom:12px;background:var(--card);border:1px solid var(--line);
+    border-radius:10px;padding:10px 12px;font:12px/1.7 ui-monospace,monospace;z-index:9998;
+    max-width:400px;white-space:pre-wrap}
+  #out .ok{color:#16a34a}#out .bad{color:#dc2626}
+  #probe{position:fixed;z-index:1;border:1px dashed var(--accent);border-radius:8px;
+    background:rgba(76,110,245,.12);color:var(--accent);align-items:center;
+    justify-content:center;font-size:11px;pointer-events:auto;cursor:pointer;display:none}
+</style>
+</head>
+<body>
+
+<div id="bar">
+  <b>排队消息</b>
+  <button data-q="0">无</button>
+  <button data-q="1">1 条</button>
+  <button data-q="3" data-on>3 条</button>
+  <span style="width:10px"></span>
+  <b>场景</b>
+  <button data-scene="turn" data-on>对话中</button>
+  <button data-scene="hero">首页(hero)</button>
+  <span style="width:10px"></span>
+  <b>标记</b>
+  <button data-m="attr" data-on>带 data-queue-dock</button>
+  <button data-m="none">摘掉属性</button>
+</div>
+
+<div id="stage">
+  <div id="spacer">（对话内容）</div>
+
+  <div id="hero">
+    <h1>探索未至之境</h1>
+    <div class="wsrow"><span>📁 默认工作区 ∨</span><span>🛠 标准模式 ∨</span></div>
+  </div>
+
+  <!-- 真实结构：composerStack 包住 dock 与卡片 -->
+  <div class="an3WzG_composerStack" id="stack">
+    <div data-slot="conversation.input.dock" id="dockSlot">
+      <div data-queue-dock id="dock" style="display:none">
+        <div class="qpanel">
+          <button class="qhead" type="button" aria-expanded="true">
+            <span>▾</span><span id="qtitle">还有 3 条排队消息</span>
+          </button>
+          <div id="qlist"></div>
+          <div class="qfoot">Cmd/Ctrl+Enter 插话发送全部排队消息</div>
+        </div>
+      </div>
+    </div>
+    <div data-slot="conversation.composer.bar" id="barSlot">
+      <div class="GRgSLq_root">
+        <div data-composer-card id="card">
+          <div class="ph">给 DeepSeek Harness 发消息…</div>
+          <div class="row">
+            <span>DeepSeek-V4.1-Flash · 主力</span>
+            <button class="send" id="send">↑</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="probe">测试按钮</div>
+<div id="out">加载中…</div>
+
+<script>
+  window.__DSH_COMPOSER_PET_DEBUG = true;
+  window.__ModuleLoader__ = { load: function (o) { window.__plugin = o.factory(function (n) { throw new Error('no ' + n); }); } };
+</script>
+<script src="../lib/client.js"></script>
+<script>
+(function () {
+  var TEXTS = ['还有 需要分成三个文件吗', '顺便把 README 也更新一下', '再补一个测试用例'];
+  var clicks = { send: 0, del: 0 };
+  var Q = 3;
+
+  function render(q) {
+    Q = q;
+    var dock = document.getElementById('dock');
+    var list = document.getElementById('qlist');
+    dock.style.display = q === 0 ? 'none' : '';
+    // 真界面的规矩：>1 条才显示标题行；1 条只有那一行
+    var head = dock.querySelector('.qhead');
+    head.style.display = q > 1 ? 'flex' : 'none';
+    document.getElementById('qtitle').textContent = '还有 ' + q + ' 条排队消息';
+    list.innerHTML = '';
+    for (var i = 0; i < q; i++) {
+      var row = document.createElement('div');
+      row.className = 'qitem';
+      var t = document.createElement('span');
+      t.className = 'txt';
+      t.textContent = TEXTS[i % TEXTS.length];
+      var c = document.createElement('button');
+      c.className = 'ico'; c.textContent = '⧉';
+      var d = document.createElement('button');
+      d.className = 'ico'; d.textContent = '🗑';
+      d.addEventListener('click', function () { clicks.del++; report(); });
+      row.appendChild(t); row.appendChild(c); row.appendChild(d);
+      list.appendChild(row);
+    }
+    setTimeout(report, 300);
+  }
+
+  function report() {
+    var root = document.querySelector('.dsh-cp-root');
+    var card = document.getElementById('card');
+    var dock = document.getElementById('dock');
+    if (!root || !card) return;
+    // 无头浏览器把 rAF 节流到几乎不跑，位置不会自己更新 —— 确定性重排一次
+    try {
+      if (window.__dshComposerPet && window.__dshComposerPet.layout) window.__dshComposerPet.layout();
+    } catch (e) {}
+    var pr = root.getBoundingClientRect();
+    var cr = card.getBoundingClientRect();
+    var dockVisible = dock.style.display !== 'none';
+    var dr = dockVisible ? dock.getBoundingClientRect() : null;
+    var stackR = document.getElementById('stack').getBoundingClientRect();
+    var hero = document.documentElement.getAttribute('data-phase') === 'hero';
+    var feet = Math.round(pr.bottom);
+
+    // 期望：首页 → 卡片上沿；对话中 → 队列条上沿（无队列时卡片上沿）
+    var expectTop = hero ? cr.top : (dr ? dr.top : cr.top);
+    var expectName = hero ? '卡片上沿（首页不抬升）' : (dr ? '队列条上沿' : '卡片上沿');
+    var diff = Math.abs(feet - Math.round(expectTop));
+
+    var out = document.getElementById('out');
+    out.innerHTML = '';
+    function line(t, cls) {
+      var d = document.createElement('div');
+      d.textContent = t;
+      if (cls) d.className = cls;
+      out.appendChild(d);
+    }
+    line('场景          : ' + (hero ? '首页 hero（不抬升）' : '对话中（可抬升）'));
+    line('宠物脚底      : y=' + feet);
+    line('卡片上沿      : y=' + Math.round(cr.top));
+    line('composerStack : y=' + Math.round(stackR.top) + ' h=' + Math.round(stackR.height));
+    line('队列条上沿    : ' + (dr ? 'y=' + Math.round(dr.top) + ' 底=' + Math.round(dr.bottom) : '（无队列）'));
+    line('应该站在      : ' + expectName);
+    line('');
+    if (diff <= 2) line('判定: ✅ 位置正确（差 ' + diff + 'px）', 'ok');
+    else line('判定: ⚠ 位置不对，差 ' + diff + 'px', 'bad');
+    if (dr && pr.bottom > dr.top + 1) line('      身体压住了队列条', 'bad');
+    line('');
+    line('点击：发送 ' + clicks.send + ' / 删除 ' + clicks.del);
+
+    // 直接调插件内部函数，看它算出来什么
+    var dbg = window.__dshComposerPet;
+    if (dbg && dbg.anchor) {
+      line('');
+      line('内部判定：');
+      try { line('  isHeroPhase() : ' + dbg.isHero()); } catch (e) { line('  isHeroPhase 抛错'); }
+      try {
+        var st = dbg.stackTop(card, cr);
+        line('  stackTop()    : y=' + Math.round(st) + '  （卡片上沿 ' + Math.round(cr.top) + '）');
+      } catch (e) { line('  stackTop 抛错: ' + e.message); }
+      try {
+        var ab = dbg.anchor();
+        line('  anchorBox()   : ' + (ab ? 'top y=' + Math.round(ab.top) : 'null'));
+      } catch (e) { line('  anchorBox 抛错: ' + e.message); }
+    }
+  }
+  window.__report = report;
+
+  document.querySelectorAll('#bar [data-q]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('#bar [data-q]').forEach(function (x) { x.removeAttribute('data-on'); });
+      b.setAttribute('data-on', '');
+      render(parseInt(b.dataset.q, 10));
+    });
+  });
+  document.querySelectorAll('#bar [data-scene]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('#bar [data-scene]').forEach(function (x) { x.removeAttribute('data-on'); });
+      b.setAttribute('data-on', '');
+      document.documentElement.setAttribute('data-phase', b.dataset.scene);
+      setTimeout(report, 350);
+    });
+  });
+  document.querySelectorAll('#bar [data-m]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('#bar [data-m]').forEach(function (x) { x.removeAttribute('data-on'); });
+      b.setAttribute('data-on', '');
+      var dock = document.getElementById('dock');
+      if (b.dataset.m === 'none') dock.removeAttribute('data-queue-dock');
+      else dock.setAttribute('data-queue-dock', '');
+      setTimeout(report, 350);
+    });
+  });
+
+  document.getElementById('send').addEventListener('click', function () { clicks.send++; report(); });
+
+  try {
+    window.__plugin.apply({ slots: { inject: function () {}, register: function () { return function () {}; } } });
+  } catch (e) { document.getElementById('out').textContent = 'apply 失败: ' + e.message; }
+
+  setTimeout(function () {
+    var root = document.querySelector('.dsh-cp-root');
+    if (root) {
+      var r = root.getBoundingClientRect();
+      var p = document.getElementById('probe');
+      p.style.display = 'flex';
+      p.style.left = Math.round(r.left) + 'px';
+      p.style.top = Math.round(r.top) + 'px';
+      p.style.width = Math.round(r.width) + 'px';
+      p.style.height = Math.round(r.height) + 'px';
+      p.addEventListener('click', function () { clicks.send++; report(); });
+    }
+    var params = new URLSearchParams(location.search);
+    document.documentElement.setAttribute('data-phase', params.get('phase') || 'turn');
+    render(params.get('q') === null ? 3 : parseInt(params.get('q'), 10));
+    if (params.get('m') === 'none') {
+      document.getElementById('dock').removeAttribute('data-queue-dock');
+      document.querySelectorAll('#bar [data-m]').forEach(function (x) { x.removeAttribute('data-on'); });
+      document.querySelector('#bar [data-m="none"]').setAttribute('data-on', '');
+    }
+    setTimeout(report, 400);
+  }, 600);
+
+  setInterval(report, 2000);
+})();
+</script>
+</body></html>
