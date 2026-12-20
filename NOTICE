@@ -1,22 +1,33 @@
-# Notice · 第三方声明
+# Notice · 参考来源与第三方声明
 
-## 螃蟹美术（本项目复用）
+## 上游参考项目
 
-`lib/client.js` 内嵌的像素螃蟹雪碧图（`body` 甲壳层与 `ink` 道具遮罩层，
-共 19 个状态、每个状态 8 列 × N 行）**取自 `dsh-claude-style`**：
+本项目受 **dsh-claude-style** 启发，将其中的「输入框上沿吉祥物」交互体验独立拆分为零侵入插件：
 
 - 项目：dsh-claude-style
 - 作者：Nwflower
 - 仓库：https://github.com/Nwflower/dsh-claude-style
-- 许可：**MIT** — Copyright (c) 2026 Nwflower
+- 说明：`dsh-claude-style` 中的钠（Sodium）渲染引擎以 PolyForm Shield 1.0.0 授权，**本项目未包含、未编译、未引用其任何代码**。
 
-该项目的钠（Sodium）渲染引擎以 PolyForm Shield 1.0.0 授权，**本项目未包含、
-未编译、未引用其任何代码**，只复用了 MIT 覆盖的美术资源。原始 MIT 条款全文见
-`LICENSE`（本项目的 LICENSE 与之一致）。
+## 内置美术资源归属声明
 
-美术本身是对 Claude Code 那只像素螃蟹的致敬性二创，与 Anthropic 无隶属关系。
+`pets/` 目录及内嵌到 `lib/client.js` 中的三组雪碧图均复用自 `Nwflower/dsh-claude-style`，其各自权属如下：
 
-## 本项目
+1. **像素螃蟹（`pets/crab/`，Clawd）**
+   - 来源：`Nwflower/dsh-claude-style`（`packages/assets/src/mascot/crab/`）
+   - 权利说明：沿用上游 `LICENSE` 声明——像素螃蟹（Clawd）为 Anthropic 的角色形象，所有权利归属 Anthropic，相关帧图及其内嵌副本**不在 MIT 许可范围内**。本项目为非官方爱好者作品，与 Anthropic 无任何隶属或背书关系。
 
-除上述美术外的全部代码（`index.js`、`lib/client.js` 中的逻辑部分、
-`cordis.patch.yml`、文档）为本项目原创，同样以 MIT 发布。
+2. **Deepy 小鲸鱼（`pets/deepy/`）**
+   - 来源：`Nwflower/dsh-claude-style` 随包发布的 Deepy 鲸鱼主题包
+   - 原作者：calmly-eating-bugs（https://github.com/wp3171216237）
+   - 权利说明：美术版权归原作者所有，原经作者授权随 `dsh-claude-style` 发布，**不适用本仓库代码部分的 MIT 许可**。
+
+3. **鲸鱼娘（`pets/whalegirl/`）**
+   - 来源：`Nwflower/dsh-claude-style` 社区贡献（https://github.com/Nwflower/dsh-claude-style/issues/224，由 `@czp0312` 发起）
+   - 权利说明：美术版权归原作者所有，**不适用本仓库代码部分的 MIT 许可**。
+
+如上述任一素材的版权方或原作者希望补充署名或移除对应资源，请通过本仓库 GitHub Issue 告知，我们将第一时间处理。
+
+## 本项目原创代码
+
+除上述第三方/角色美术资源外的全部代码（`index.js`、`src/client.template.js` 逻辑代码、`cordis.patch.yml`、`icon.svg`、`scripts/` 与文档）为本项目独立编写，以 MIT 许可发布，全文见 [LICENSE](./LICENSE)。
