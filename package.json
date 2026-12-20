@@ -1,24 +1,54 @@
 {
   "name": "dsh-composer-pet",
   "version": "1.0.0",
-  "private": true,
-  "description": "一只站在输入卡片上沿的像素螃蟹 · A pixel crab that stands on the composer card's top edge.",
+  "icon": "./icon.svg",
+  "description": "站在 DSH 输入卡片上沿的像素宠物（内置螃蟹 / Deepy 鲸鱼 / 鲸鱼娘），零联网、零侵入 · Non-invasive pixel pets perched on the DeepSeek Harness composer card.",
+  "license": "MIT",
+  "author": "whitsats",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/whitsats/dsh-composer-pet.git"
+  },
+  "bugs": {
+    "url": "https://github.com/whitsats/dsh-composer-pet/issues"
+  },
+  "homepage": "https://github.com/whitsats/dsh-composer-pet#readme",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "pet",
+    "mascot",
+    "pixel-art",
+    "ui"
+  ],
   "type": "module",
-  "main": "index.js",
+  "main": "./index.js",
   "exports": {
     ".": "./index.js",
     "./client": "./lib/client.js",
+    "./icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json",
     "./package.json": "./package.json"
   },
   "files": [
     "index.js",
-    "lib",
+    "lib/client.js",
     "cordis.patch.yml",
+    "icon.svg",
+    "locale/*.json",
     "README.md",
     "LICENSE",
     "NOTICE"
   ],
-  "license": "MIT",
+  "scripts": {
+    "build": "python scripts/build.py",
+    "check": "node --check index.js && node --check lib/client.js",
+    "pack:check": "npm pack --dry-run"
+  },
+  "engines": {
+    "node": ">=22"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
@@ -27,6 +57,30 @@
       "inject": [],
       "platform": "web",
       "immediately": true
+    },
+    "compatibility": {
+      "dsh": "*"
+    }
+  },
+  "dshhub": {
+    "schemaVersion": 1,
+    "displayName": "dsh-composer-pet",
+    "summary": "站在 DeepSeek Harness 输入卡片上沿的非侵入式像素宠物（内置螃蟹 / Deepy 鲸鱼 / 鲸鱼娘），纯前端内嵌资源，不联网、不改宿主样式、不写本地存储。",
+    "categories": [
+      "Web UI",
+      "美化",
+      "互动"
+    ],
+    "surfaces": [
+      "host",
+      "web"
+    ],
+    "compatibility": {
+      "dsh": "*",
+      "node": ">=22"
+    },
+    "permissions": {
+      "network": []
     }
   }
 }
