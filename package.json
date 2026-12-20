@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "icon": "./icon.svg",
   "description": "站在 DSH 输入卡片上沿的像素宠物（内置螃蟹 / Deepy 鲸鱼 / 鲸鱼娘），零联网、零侵入 · Non-invasive pixel pets perched on the DeepSeek Harness composer card.",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "author": "whitsats",
   "repository": {
     "type": "git",

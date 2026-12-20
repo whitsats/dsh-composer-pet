@@ -14,9 +14,9 @@
 本项目受 **[Nwflower/dsh-claude-style](https://github.com/Nwflower/dsh-claude-style)** 启发并基于其输入框吉祥物设计进行独立拆分与二次开发：
 
 - **为什么要独立拆分**：原项目 `dsh-claude-style` 是一套完整的 Claude Code Desktop 风格主题插件；本项目仅抽取了「输入框上沿宠物」这一单一能力，**不带主题皮肤、不改宿主 CSS、不引入任何渲染引擎覆盖**，适合只想在 DSH 原生界面上养一只小宠物的用户。
-- **代码边界**：本项目的全部运行与构建代码（`index.js`、`src/client.template.js`、`cordis.patch.yml`、`scripts/`）均为从零独立编写（MIT 许可），**不包含、未编译、未引用** `dsh-claude-style` 中以 PolyForm Shield 1.0.0 授权的钠（Sodium）渲染引擎代码。
+- **代码边界**：本项目的全部运行与构建代码（`index.js`、`src/client.template.js`、`cordis.patch.yml`、`scripts/`）均为从零独立编写（MITNC-1.0 许可），**不包含、未编译、未引用** `dsh-claude-style` 中以 PolyForm Shield 1.0.0 授权的钠（Sodium）渲染引擎代码。
 - **美术资源出处与致谢**（详见 [NOTICE](./NOTICE)）：
-  - **像素螃蟹（`crab` / Clawd）**：雪碧图源自 [Nwflower/dsh-claude-style](https://github.com/Nwflower/dsh-claude-style)（`packages/assets/src/mascot/crab/`）。Clawd 为 Anthropic 的角色形象，权利归属 Anthropic，相关帧图不在 MIT 许可范围内；本项目为非官方爱好者作品，与 Anthropic 无关联。
+  - **像素螃蟹（`crab` / Clawd）**：雪碧图源自 [Nwflower/dsh-claude-style](https://github.com/Nwflower/dsh-claude-style)（`packages/assets/src/mascot/crab/`）。Clawd 为 Anthropic 的角色形象，权利归属 Anthropic，相关帧图不在 MITNC-1.0 许可范围内；本项目为非官方爱好者作品，与 Anthropic 无关联。
   - **Deepy 小鲸鱼（`deepy`）**：雪碧图源自 [Nwflower/dsh-claude-style](https://github.com/Nwflower/dsh-claude-style) 随包发布的 Deepy 鲸鱼主题包，原作者为 calmly-eating-bugs（[@wp3171216237](https://github.com/wp3171216237)）。
   - **鲸鱼娘（`whalegirl`）**：像素雪碧图源自 [Nwflower/dsh-claude-style](https://github.com/Nwflower/dsh-claude-style) 社区贡献（[issue #224](https://github.com/Nwflower/dsh-claude-style/issues/224)，由 [@czp0312](https://github.com/czp0312) 发起）。
 
@@ -94,5 +94,5 @@ npm run pack:check              # 预览 npm 打包文件列表
 
 ## 许可
 
-- 本项目原创代码（`index.js`、`src/client.template.js` 中的逻辑实现、`cordis.patch.yml`、构建脚本与文档）以 **MIT** 协议发布，详见 [LICENSE](./LICENSE)。
+- 本项目原创代码（`index.js`、`src/client.template.js` 中的逻辑实现、`cordis.patch.yml`、构建脚本与文档）以 **MITNC-1.0**（MIT + NO CLAUDE License）协议发布，详见 [LICENSE](./LICENSE)。
 - 第三方与角色美术资源的版权归属与使用边界详见 [NOTICE](./NOTICE)。如任何素材原作者希望调整署名或撤下对应资源，请直接提交 Issue 联系处理。
